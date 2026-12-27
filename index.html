@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Jet Analyzer</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080e1b;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+ padding:20px;
+}
+h1{color:#00e5ff;font-size:26px}
+.subtitle{color:#9aabc3;font-size:13px}
+.panel{
+ background:#111c30;
+ border:1px solid #253954;
+ border-radius:18px;
+ padding:20px;
+ margin:18px auto;
+ max-width:440px;
+}
+.circle{
+ width:230px;
+ height:230px;
+ border-radius:50%;
+ border:8px solid #00d9ff;
+ margin:20px auto;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ box-shadow:0 0 30px #00d9ff44;
+}
+.circle small{color:#9aabc3}
+#prediction{
+ font-size:48px;
+ font-weight:bold;
+ color:#00e5ff;
+ margin-top:8px;
+}
+input{
+ width:100%;
+ padding:16px;
+ border-radius:10px;
+ border:1px solid #344966;
+ background:#071222;
+ color:white;
+ font-size:20px;
+ text-align:center;
+ margin:12px 0;
+}
+button{
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:10px;
+ background:#00d9ff;
+ color:#06111d;
+ font-weight:bold;
+ font-size:16px;
+ margin:6px 0;
+}
+button.secondary{background:#263b58;color:white}
+.stats{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+.stat{
+ background:#192941;
+ border-radius:12px;
+ padding:15px 5px;
+}
+.stat strong{
+ display:block;
+ font-size:23px;
+ color:#00e5ff;
+ margin-top:8px;
+}
+#history{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ justify-content:center;
+}
+.item{
+ padding:10px 13px;
+ border-radius:8px;
+ background:#233650;
+ font-weight:bold;
+}
+.low{color:#ffcc66}
+.high{color:#00ef9b}
+.note{font-size:12px;color:#91a1b7;line-height:1.6}
+</style>
+</head>
+<body>
+
+<h1>✈ LUCKY JET ANALYZER</h1>
+<p class="subtitle">Analyseur statistique des cotes Crash</p>
+
+<div class="panel">
+ <div class="circle">
+  <small>ESTIMATION INDICATIVE</small>
+  <div id="prediction">--</div>
+  <small id="status">En attente des données</small>
+ </div>
+ <p>Entre la dernière cote obtenue :</p>
+ <input id="odd" type="number" step="0.01" min="1"
+ placeholder="Exemple : 2.45">
+ <button onclick="addOdd()">ANALYSER LA COTE</button>
+ <button class="secondary" onclick="undo()">ANNULER LA DERNIÈRE</button>
+</div>
+
+<div class="panel">
+ <h3>📊 STATISTIQUES</h3>
+ <div class="stats">
+  <div class="stat">Nombre de tours<strong id="count">0</strong></div>
+  <div class="stat">Moyenne<strong id="average">0.00x</strong></div>
+  <div class="stat">Cotes basses (<2x)<strong id="low">0</strong></div>
+  <div class="stat">Cotes élevées (≥2x)<strong id="high">0</strong></div>
+ </div>
+</div>
+
+<div class="panel">
+ <h3>📈 HISTORIQUE DES COTES</h3>
+ <div id="history">Aucune donnée</div>
+ <button class="secondary" onclick="clearAll()">EFFACER L'HISTORIQUE</button>
+</div>
+
+<p class="note">
+Important : les estimations sont des indications statistiques
+basées sur les anciennes cotes. Elles ne prédisent pas réellement
+le prochain résultat. Les tours Crash sont indépendants et
+aucune méthode ne garantit un gain.
+</p>
+
+<script>
+let history = [];
+
+function addOdd(){
+ const input = document.getElementById("odd");
+ const value = Number(input.value);
+
+ if(!input.value || !Number.isFinite(value) || value < 1){
+  alert("Entre une cote valide supérieure ou égale à 1.");
+  return;
+ }
+
+ history.push(value);
+ input.value="";
+ update();
+}
+
+function estimate(){
+ if(history.length < 3){
+  document.getElementById("prediction").textContent="--";
+  document.getElementById("status").textContent=
+   "Ajoute au moins 3 cotes";
+  return;
+ }
+
+ let recent=history.slice(-10);
+ let average=recent.reduce((a,b)=>a+b,0)/recent.length;
+ let lows=recent.filter(x=>x<2).length;
+
+ // Indicateur descriptif, pas une prédiction réelle.
+ let indicator=Math.max(1.10,Math.min(5,average));
+
+ document.getElementById("prediction").textContent=
+  indicator.toFixed(2)+"x";
+
+ document.getElementById("status").textContent=
+  "Estimation basée sur les 10 dernières cotes";
+}
+
+function update(){
+ document.getElementById("count").textContent=history.length;
+
+ let avg=history.length?
+  history.reduce((a,b)=>a+b,0)/history.length:0;
+
+ document.getElementById("average").textContent=avg.toFixed(2)+"x";
+ document.getElementById("low").textContent=
+  history.filter(x=>x<2).length;
+ document.getElementById("high").textContent=
+  history.filter(x=>x>=2).length;
+
+ let area=document.getElementById("history");
+ area.innerHTML="";
+
+ if(history.length===0){
+  area.textContent="Aucune donnée";
+ }else{
+  history.slice().reverse().forEach((v)=>{
+   let span=document.createElement("span");
+   span.className="item "+(v<2?"low":"high");
+   span.textContent=v.toFixed(2)+"x";
+   area.appendChild(span);
+  });
+ }
+
+ estimate();
+}
+
+function undo(){
+ history.pop();
+ update();
+}
+
+function clearAll(){
+ if(confirm("Effacer toutes les cotes ?")){
+  history=[];
+  update();
+ }
+}
+
+document.getElementById("odd").addEventListener("keydown",e=>{
+ if(e.key==="Enter") addOdd();
+});
+
+update();
+</script>
+</body>
+</html>
